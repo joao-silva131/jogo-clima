@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jogo: Mudanças Climáticas — Efeito Estufa & Aquecimento Global</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#0f1724; --accent:#3ec5a0; --muted:#9aa6b2; --danger:#ff6b6b; --glass: rgba(255,255,255,0.03);
+      --max-width:900px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{background:linear-gradient(180deg,#071125 0%, #071a2a 100%); color:#e6f0f2; margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px}
+    .wrap{width:100%; max-width:var(--max-width);}
+
+    header{display:flex; gap:12px; align-items:center; margin-bottom:18px}
+    header h1{font-size:20px; margin:0}
+    header p{margin:0; color:var(--muted); font-size:13px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px; border-radius:12px; box-shadow: 0 6px 30px rgba(2,6,23,0.6);}
+
+    .controls{display:flex; gap:8px; margin-bottom:12px}
+    button.btn{background:var(--accent); color:#062022; border:0; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600}
+    button.ghost{background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+
+    .grid{display:grid; grid-template-columns: 1fr 360px; gap:14px}
+    @media (max-width:920px){.grid{grid-template-columns:1fr}}
+
+    /* Left main */
+    .main{min-height:360px}
+    .panel{background:var(--card); padding:14px; border-radius:10px}
+    .center{display:flex; align-items:center; justify-content:center}
+
+    /* Thermometer */
+    .thermo{height:260px; width:110px; background:var(--glass); border-radius:60px; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative}
+    .mercury{width:56px; border-radius:40px; background:linear-gradient(180deg,var(--danger), #ffb3b3); transition:height 700ms ease}
+    .thermo .scale{position:absolute; right:-64px; top:12px; color:var(--muted); font-size:13px}
+
+    /* Quiz */
+    .question{font-size:18px; margin-bottom:12px}
+    .options{display:flex; flex-direction:column; gap:8px}
+    .option{color:#fff;background:transparent; border:1px solid rgba(255,255,255,0.06); padding:10px; border-radius:8px; cursor:pointer}
+    .option.correct{outline:3px solid rgba(62,197,160,0.22); background:rgba(62,197,160,0.04)}
+    .option.wrong{outline:3px solid rgba(255,107,107,0.18); background:rgba(255,107,107,0.04)}
+
+    /* Choices list */
+    .choices{display:flex; flex-direction:column; gap:8px}
+    .choice{display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:8px; border:1px dashed rgba(255,255,255,0.03)}
+    .choice button{padding:6px 10px; border-radius:8px; border:0; cursor:pointer}
+
+    footer{display:flex; justify-content:space-between; gap:12px; margin-top:12px}
+    small{color:var(--muted)}
+
+    /* Accessibility focus */
+    button:focus, .option:focus{outline:3px solid rgba(62,197,160,0.14)}
+
+    /* Score badge */
+    .score{background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:10px; font-weight:700}
+
+    /* Tiny animations */
+    .pop{transform-origin:center; transition:transform 350ms cubic-bezier(.2,.9,.2,1)}
+    .pop.active{transform:scale(1.04)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="card" style="display:flex;align-items:center;padding:10px 12px;gap:12px;border-radius:10px">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <circle cx="12" cy="12" r="10" fill="#3ec5a0" opacity="0.12"></circle>
+          <path d="M12 7v6l3 2" stroke="#3ec5a0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <h1>Jogo: Mudanças Climáticas</h1>
+          <p>Aprenda sobre Efeito Estufa e Aquecimento Global com atividades e decisões interativas.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <button class="btn" id="startBtn">Iniciar jogo</button>
+        <button class="ghost" id="resetBtn">Reiniciar</button>
+        <div style="flex:1"></div>
+        <div class="score" id="scoreBadge">Pontos: 0</div>
+      </div>
+
+      <div class="grid">
+        <div class="main">
+          <div id="screen" class="panel">
+            <!-- Conteúdo dinâmico (instruções, quizzes, etc) -->
+            <div id="intro" class="center" style="flex-direction:column; gap:12px">
+              <h2 style="margin:0">Como jogar</h2>
+              <p style="max-width:680px; text-align:center; color:var(--muted)">Este jogo tem duas atividades: um breve quiz de conhecimento e uma simulação de escolhas. Faça o quiz para ganhar pontos. Depois use os pontos para aplicar ações de redução de emissões e veja o efeito na "temperatura" (termômetro).
+              </p>
+              <button class="btn" id="playQuiz">Fazer Quiz</button>
+            </div>
+
+            <div id="quiz" style="display:none">
+              <div class="question" id="qText">Pergunta</div>
+              <div class="options" id="qOptions" role="list"></div>
+              <div style="margin-top:12px; display:flex; gap:8px">
+                <button class="btn" id="nextQ" disabled>Próxima</button>
+                <button class="ghost" id="skipQ">Pular</button>
+                <div style="flex:1"></div>
+                <small id="qFeedback" style="color:var(--muted)"></small>
+              </div>
+            </div>
+
+            <div id="choices" style="display:none">
+              <h3 style="margin-top:0">Simulação: escolha ações</h3>
+              <p style="color:var(--muted)">Use seus pontos para financiar ações que reduzem emissões. Observe o termômetro mudar.</p>
+              <div class="choices" id="actionsList">
+                <!-- ações populadas por JS -->
+              </div>
+              <div style="margin-top:10px; display:flex; gap:8px; align-items:center">
+                <div class="score">Pontos disponíveis: <span id="points">0</span></div>
+                <div style="flex:1"></div>
+                <button class="btn" id="applyAll">Aplicar escolhidas</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel" style="display:flex;flex-direction:column;gap:12px; align-items:center">
+            <div style="width:100%; text-align:center">
+              <strong>Termômetro</strong>
+              <div class="thermo" aria-hidden style="margin-top:10px">
+                <div class="mercury" id="mercury" style="height:40%"></div>
+                <div class="scale">0°C<br>+1°C<br>+2°C<br>+3°C<br>+4°C</div>
+              </div>
+              <div style="margin-top:8px"><small id="tempLabel">Aquecimento: +1,0°C</small></div>
+            </div>
+
+            <div class="panel" style="width:100%; padding:10px; text-align:left">
+              <strong>Resumo rápido</strong>
+              <p style="color:var(--muted); margin:8px 0 0 0; font-size:13px">Efeito estufa é um processo natural: gases como CO₂, CH₄ e vapor d'água retêm parte do calor na atmosfera. O problema é o excesso desses gases por atividades humanas.</p>
+            </div>
+
+            <div style="width:100%; text-align:left" class="panel">
+              <strong>Dicas didáticas</strong>
+              <ul style="color:var(--muted); margin:8px 0 0 0; padding-left:18px; font-size:13px">
+                <li>Explique a diferença entre efeito estufa (processo) e aquecimento global (consequência).</li>
+                <li>Use o jogo para discutir causas, consequências e soluções.</li>
+                <li>Peça para alunos justificarem suas escolhas nas ações.</li>
+              </ul>
+            </div>
+
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        <small>Criado para alunos do ensino médio • Abra este arquivo em um navegador moderno</small>
+        <small>Versão: 1.0</small>
+      </footer>
+    </div>
+  </div>
+
+<script>
+// --- Dados do jogo (fácil de editar) ---
+const quizData = [
+  {q: "Qual é o principal gás responsável pelo aumento do efeito estufa devido à atividade humana?", options:["Oxigênio (O₂)", "Dióxido de carbono (CO₂)", "Nitrogênio (N₂)", "Hélio (He)"], answer:1, points:10},
+  {q: "Qual das ações reduz diretamente emissões de CO₂?", options:["Andar mais de carro", "Desmatar áreas naturais", "Plantar árvores", "Aumentar o uso de carvão"], answer:2, points:12},
+  {q: "O metano (CH₄) é mais eficiente como gás de efeito estufa por unidade comparado ao CO₂ no curto prazo?", options:["Sim", "Não"], answer:0, points:8},
+  {q: "Qual setor contribui muito para as emissões de gases de efeito estufa?", options:["Transporte", "Leitura de livros", "Educação", "Artes"], answer:0, points:10},
+  {q: "A que se refere 'aquecimento global'?", options:["Variação natural de temperatura em um dia", "Aumento gradual da temperatura média global", "Mais chuva em uma cidade", "Ventania local"], answer:1, points:10},
+  {q: "Qual destas consequências está relacionada ao aquecimento global?", options:["Aumento do nível do mar", "Redução de queimadas", "Menos ondas de calor", "Diminuição de CO₂"], answer:0, points:10},
+  {q: "Qual prática ajuda a diminuir o aquecimento global?", options:["Queimar combustíveis fósseis", "Reutilizar materiais", "Aumentar o desmatamento", "Despejar resíduos em rios"], answer:1, points:10},
+  {q: "O que é o efeito estufa?", options:["Processo natural de retenção de calor na atmosfera", "Fenômeno só causado por humanos", "Aumento de chuvas locais", "Resfriamento global"], answer:0, points:10},
+  {q: "Qual destes gases NÃO é considerado de efeito estufa?", options:["CO₂", "CH₄", "N₂O", "N₂"], answer:3, points:10},
+  {q: "A principal causa do aumento de CO₂ na atmosfera é:", options:["Erupções vulcânicas", "Atividades humanas", "Evaporação oceânica", "Movimentos tectônicos"], answer:1, points:10},
+  {q: "Qual consequência pode ocorrer por conta do aquecimento global?", options:["Degelo polar", "Menos tempestades", "Redução do nível do mar", "Resfriamento extremo global"], answer:0, points:10},
+  {q: "O desmatamento contribui para o aquecimento global porque:", options:["Libera CO₂ e reduz absorção", "Cria sombra", "Aumenta a biodiversidade", "Produz chuva"], answer:0, points:10},
+  {q: "Uma prática sustentável para reduzir emissões é:", options:["Usar energia solar", "Usar mais carvão", "Desmatar florestas", "Queimar lixo"], answer:0, points:10},
+  {q: "Qual termo se refere ao aumento da concentração de gases de efeito estufa?", options:["Neutralidade de carbono", "Emissões", "Resfriamento", "Condensação"], answer:1, points:10},
+  {q: "As mudanças climáticas podem causar:", options:["Secas frequentes", "Redução de eventos extremos", "Aumento da camada de gelo", "Estabilidade climática"], answer:0, points:10}
+];
+
+const actionsCatalog = [
+  {id:'bike', title:'Incentivar bicicleta e transporte público', cost:15, effect:-0.25, description:'Reduz veículos na rua — menos CO₂.'},
+  {id:'reestr', title:'Reflorestamento local', cost:20, effect:-0.4, description:'Plantar árvores absorve CO₂.'},
+  {id:'solar', title:'Instalar painéis solares', cost:25, effect:-0.5, description:'Energia limpa reduz uso de combustíveis fósseis.'},
+  {id:'eficien', title:'Melhorar eficiência energética', cost:12, effect:-0.2, description:'Menor consumo = menos emissões.'},
+  {id:'educ', title:'Campanha de educação', cost:8, effect:-0.12, description:'Muda hábitos, produz efeitos a longo prazo.'}
+];
+
+// --- Estado ---
+let score = 0;
+let currentQ = 0;
+let points = 0; // pontos para gastar
+let baseTemp = 4.0; // temperatura inicial alta // +1.0°C inicial - valores reais são simplificados
+let temp = baseTemp;
+let selectedActions = new Set();
+
+// --- Elementos ---
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const playQuiz = document.getElementById('playQuiz');
+const intro = document.getElementById('intro');
+const quiz = document.getElementById('quiz');
+const qText = document.getElementById('qText');
+const qOptions = document.getElementById('qOptions');
+const nextQ = document.getElementById('nextQ');
+const skipQ = document.getElementById('skipQ');
+const qFeedback = document.getElementById('qFeedback');
+const scoreBadge = document.getElementById('scoreBadge');
+const pointsEl = document.getElementById('points');
+const choicesPanel = document.getElementById('choices');
+const actionsList = document.getElementById('actionsList');
+const applyAll = document.getElementById('applyAll');
+const mercury = document.getElementById('mercury');
+const tempLabel = document.getElementById('tempLabel');
+
+// --- Funções utilitárias ---
+function setScore(v){ score = v; scoreBadge.textContent = 'Pontos: ' + score; }
+function setPoints(v){ points = v; pointsEl.textContent = points; }
+function updateTherm(){
+  // Normaliza temp entre 0% (0°C) e 100% (+4°C) para visual
+  const min = 0, max = 4; // escala simplificada
+  const clamped = Math.max(min, Math.min(max, temp));
+  const pct = (clamped/ max) * 86 + 6; // evita 0 height
+  mercury.style.height = pct + '%';
+  tempLabel.textContent = 'Aquecimento: +' + temp.toFixed(2) + '°C';
+}
+
+function resetGame(){
+  setScore(0); currentQ = 0; setPoints(0); temp = baseTemp; selectedActions.clear();
+  renderActions(); updateTherm(); showScreen('intro'); qFeedback.textContent=''; nextQ.disabled = true; 
+}
+
+// --- Quiz logic ---
+function renderQuestion(idx){
+  const q = quizData[idx];
+  qText.textContent = q.q;
+  qOptions.innerHTML = '';
+  nextQ.disabled = true;
+  qFeedback.textContent='';
+  q.options.forEach((opt, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.setAttribute('role','listitem');
+    btn.tabIndex = 0;
+    btn.textContent = opt;
+    btn.addEventListener('click', ()=> selectOption(i, q));
+    qOptions.appendChild(btn);
+  });
+}
+
+function selectOption(i, q){
+  // desabilita seleção múltipla
+  Array.from(qOptions.children).forEach(el=>el.onclick = null);
+  const correct = (i === q.answer);
+  if(correct){
+    qOptions.children[i].classList.add('correct');
+    qFeedback.textContent = 'Resposta correta! +' + q.points + ' pontos.';
+    setScore(score + q.points);
+    setPoints(points + Math.floor(q.points/4));
+    // diminui temperatura por acerto
+    temp = Math.max(0, temp - 0.15);
+    updateTherm();(points + Math.floor(q.points/4)); // parte vira pontos para gastar
+  } else {
+    qOptions.children[i].classList.add('wrong');
+    qOptions.children[q.answer].classList.add('correct');
+    qFeedback.textContent = 'Resposta errada. +0 pontos.';
+  }
+  nextQ.disabled = false;
+}
+
+function nextQuestion(){
+  currentQ++;
+  if(currentQ >= quizData.length){
+    // fim do quiz
+    showScreen('choices');
+  } else {
+    renderQuestion(currentQ);
+  }
+}
+
+// --- Choices / Actions logic ---
+function renderActions(){
+  actionsList.innerHTML = '';
+  actionsCatalog.forEach(act=>{
+    const item = document.createElement('div');
+    item.className = 'choice';
+    item.innerHTML = `<div style="max-width:220px"><strong>${act.title}</strong><div style="color:var(--muted); font-size:13px">${act.description}</div></div>
+                      <div style="display:flex; gap:8px; align-items:center">
+                        <div style="text-align:right"><div style="font-weight:700">Custo ${act.cost}</div><div style="color:var(--muted); font-size:12px">Redução ${act.effect}°C</div></div>
+                        <button aria-pressed="false" data-id="${act.id}">Selecionar</button>
+                      </div>`;
+    const btn = item.querySelector('button');
+    btn.addEventListener('click', ()=> toggleAction(act.id));
+    if(selectedActions.has(act.id)) btn.textContent = 'Selecionado';
+    actionsList.appendChild(item);
+  });
+}
+
+function toggleAction(id){
+  if(selectedActions.has(id)){
+    selectedActions.delete(id);
+  } else {
+    const act = actionsCatalog.find(a=>a.id===id);
+    if(points < act.cost){
+      alert('Você não tem pontos suficientes para selecionar esta ação.');
+      return;
+    }
+    selectedActions.add(id);
+  }
+  renderActions();
+}
+
+function applySelected(){
+  if(selectedActions.size === 0){ alert('Selecione pelo menos uma ação para aplicar.'); return; }
+  // calcula custo e efeito
+  let totalCost = 0; let totalEffect = 0;
+  selectedActions.forEach(id=>{
+    const a = actionsCatalog.find(x=>x.id===id);
+    totalCost += a.cost; totalEffect += a.effect;
+  });
+  if(points < totalCost){ alert('Pontos insuficientes para aplicar todas as ações selecionadas.'); return; }
+  // aplica
+  setPoints(points - totalCost);
+  // redução de temperatura simples: subtrai efeito, mas limitamos a -0.5 por rodada
+  temp = +(temp + totalEffect).toFixed(2);
+  if(temp < 0) temp = 0;
+  updateTherm();
+  // pontua jogador por aplicar ações
+  setScore(score + Math.floor(totalCost*1.5));
+  // limpa seleção
+  selectedActions.clear();
+  renderActions();
+  alert('Ações aplicadas! Observe o termômetro. Discuta em sala: quais efeitos reais poderiam demorar anos para aparecer?');
+}
+
+// --- UI screens ---
+function showScreen(name){
+  intro.style.display = name==='intro' ? 'flex' : 'none';
+  quiz.style.display = name==='quiz' ? 'block' : 'none';
+  choicesPanel.style.display = name==='choices' ? 'block' : 'none';
+}
+
+// --- Eventos ---
+startBtn.addEventListener('click', ()=>{ showScreen('quiz'); renderQuestion(0); });
+playQuiz.addEventListener('click', ()=>{ startBtn.click(); });
+nextQ.addEventListener('click', ()=> nextQuestion());
+skipQ.addEventListener('click', ()=> { currentQ++; if(currentQ >= quizData.length) showScreen('choices'); else renderQuestion(currentQ); });
+resetBtn.addEventListener('click', ()=> resetGame());
+applyAll.addEventListener('click', ()=> applySelected());
+
+// Inicialização
+resetGame();
+renderActions();
+updateTherm();
+
+// Acessibilidade: permitir teclado para opções com Enter
+qOptions.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && e.target.classList.contains('option')){
+    e.target.click();
+  }
+});
+
+</script>
+</body>
+</html>
